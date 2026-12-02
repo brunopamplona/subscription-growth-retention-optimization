@@ -110,7 +110,7 @@ Two models compared — Logistic Regression (interpretable baseline) vs. XGBoost
 
 ![Model Performance](outputs/figures/05_model_performance.png)
 
-**H4 validated:** XGBoost exceeds the 0.75 AUC threshold. The feature importance chart reveals a critical finding: **content breadth (`n_unique_content_d7`) and consistency (`n_days_active_d7`) are stronger churn predictors than plan type or acquisition channel**. Subscribers who watch only 1 content category or miss multiple days in the first week are identifiable as high-risk on Day 7 — before they churn.
+**H4 partially validated:** XGBoost reaches AUC 0.730, just below the 0.75 threshold. The feature importance chart reveals the dominant signal: **activation status (`activated`) accounts for ~73% of model importance**, followed by plan type (`plan_enc`, ~12%) and monthly price (~7%). Behavioral engagement features (content breadth, days active, session count) contribute only marginally. The implication is that the model largely learns "activated vs. not activated" and "which plan" — not fine-grained behavioral patterns. This is consistent with the synthetic data design, where activation tier is the primary driver of churn probability.
 
 ### Risk segmentation
 
