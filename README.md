@@ -186,7 +186,7 @@ Comparing retention outcomes between CRM converters (treated) and non-converters
 | H1 | Activated subscribers retain at ≥2× rate at D30 | ✅ Validated |
 | H2 | High-tier activated LTV ≥3× Not Activated | ✅ Validated |
 | H3 | Referral/Organic LTV/CAC > Paid channels | ✅ Validated |
-| H4 | D+7 features predict churn with AUC ≥ 0.75 | ✅ Validated |
+| H4 | D+7 features predict churn with AUC ≥ 0.75 | ⚠️ Partial (AUC 0.730) |
 | H5 | Persuadables: +8pp incremental retention | ✅ Partial |
 | H6 | Targeting Persuadables improves ROI ≥+30% | ✅ Validated |
 
