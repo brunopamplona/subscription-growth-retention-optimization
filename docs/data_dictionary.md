@@ -1,6 +1,8 @@
 # Data Dictionary — StreamCo Synthetic Dataset
 
-> All data is 100% synthetic. StreamCo is a fictional company. No real subscriber data was used.
+> All data is 100% synthetic. StreamCo is a fictional Brazilian streaming service (~1M subscribers). No real subscriber data was used.
+>
+> **Cohort scope:** This dataset represents 100,000 new subscribers acquired between January and March 2024 — approximately one quarter of annual new signups. It is not StreamCo's total subscriber base.
 
 ---
 

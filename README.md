@@ -1,14 +1,17 @@
 # Subscription Growth & Retention Optimization
 
 > **Domain:** Subscription streaming economics · **Stack:** Python · pandas · scikit-learn · XGBoost · matplotlib · seaborn · scipy  
-> **Data:** 100% synthetic (StreamCo — fictional Brazilian streaming service)  
+> **Data:** 100% synthetic (StreamCo — fictional Brazilian streaming service, ~1M subscribers)  
+> **Cohort:** 100,000 new subscribers acquired over a 3-month window (Jan–Mar 2024)  
 > **Notebooks:** 7 · **Charts:** 14 · **Models:** Logistic Regression + XGBoost + T-Learner Uplift
 
 ---
 
 ## Business Problem
 
-StreamCo is a fictional subscription streaming service with 100,000 subscribers and an overall churn rate of ~43%. The growth team identified that **38.3% of subscribers never activate** — defined as watching ≥2 unique content items within 72 hours of signup — and non-activated subscribers churn at **1.6× the rate** of activated ones.
+StreamCo is a fictional Brazilian subscription streaming service with approximately **1 million active subscribers**. This analysis focuses on a **cohort of 100,000 new subscribers acquired between January and March 2024** — roughly 3 months of new signups, representative of the platform's acquisition mix across channels, plans, and regions.
+
+The growth team identified that **38.3% of cohort subscribers never activate** — defined as watching ≥2 unique content items within 72 hours of signup — and non-activated subscribers churn at **1.6× the rate** of activated ones. With ~380,000 new subscribers per year at the platform level, the activation gap represents a structural revenue leak at scale.
 
 **The question:** How do we identify, intervene on, and measure the impact of solving the activation gap — without wasting CRM budget on subscribers who won't respond?
 
@@ -245,4 +248,4 @@ jupyter notebook
 | Plan tier → churn | Bundle: 2.5% / Standard: 6.5% / Basic: 9.5% monthly churn |
 | CRM uplift | Responders: +8pp incremental retention vs. non-responders |
 
-**All data is entirely synthetic.** StreamCo does not exist. No real subscriber data was used.
+**All data is entirely synthetic.** StreamCo does not exist. No real subscriber data was used. The 100,000-subscriber cohort is designed to be representative of a 3-month new-subscriber window from a ~1M-subscriber platform — not the platform's total base.
