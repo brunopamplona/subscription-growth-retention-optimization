@@ -8,7 +8,7 @@
 
 ## Business Problem
 
-StreamCo is a fictional subscription streaming service with 100,000 subscribers and an overall churn rate of ~43%. The growth team has identified that **38.3% of subscribers never activate** (defined as watching ≥2 unique content items within 72 hours of signup) — and non-activated subscribers churn at 1.6× the rate of activated ones.
+StreamCo is a fictional subscription streaming service with 100,000 subscribers and an overall churn rate of ~43%. The growth team identified that **38.3% of subscribers never activate** — defined as watching ≥2 unique content items within 72 hours of signup — and non-activated subscribers churn at **1.6× the rate** of activated ones.
 
 **The question:** How do we identify, intervene on, and measure the impact of solving the activation gap — without wasting CRM budget on subscribers who won't respond?
 
@@ -36,89 +36,143 @@ StreamCo is a fictional subscription streaming service with 100,000 subscribers 
             └── Payback Period by Channel
 ```
 
----
-
-## Repository Structure
-
-```
-subscription-growth-retention-optimization/
-├── data/
-│   └── synthetic/              # 5 CSV files (generated, not committed)
-│       ├── customers.csv        # 100,000 subscribers
-│       ├── subscriptions.csv    # Subscription lifecycle
-│       ├── viewing_events.csv   # 3.4M viewing events
-│       ├── content_catalog.csv  # 2,000 content items
-│       └── crm_campaigns.csv    # 22,982 CRM records
-├── notebooks/
-│   ├── 01_business_understanding.ipynb     # North Star + unit economics
-│   ├── 02_data_validation.ipynb            # Synthetic data QA
-│   ├── 03_activation_cohort_analysis.ipynb # Activation funnel + lift
-│   ├── 04_retention_segment_economics.ipynb# Retention curves + LTV/CAC
-│   ├── 05_churn_prediction.ipynb           # Logistic + XGBoost
-│   ├── 06_uplift_modeling.ipynb            # T-Learner + Four-Quadrant
-│   └── 07_incrementality_roi.ipynb         # DiD + geo-holdout + ROI
-├── outputs/
-│   └── figures/                # 14 charts (auto-generated)
-├── scripts/
-│   ├── generate_data.py         # Synthetic data generator
-│   ├── build_notebooks_1_3.py   # Notebook builder NB01–03
-│   └── build_notebooks_4_7.py   # Notebook builder NB04–07
-├── docs/
-│   ├── business_problem.md
-│   ├── data_dictionary.md
-│   └── methodology.md
-├── requirements.txt
-└── README.md
-```
+![NSM Hierarchy](outputs/figures/01_nsm_hierarchy.png)
 
 ---
 
-## Analytical Pipeline
+## NB01 — Business Understanding & Unit Economics
 
-### NB01 — Business Understanding & North Star Framework
-- StreamCo unit economics by plan (Basic to Bundle)
-- LTV, churn rate, and LTV/CAC baseline
-- North Star Metric hierarchy diagram
-- 6 testable hypotheses mapped to downstream notebooks
+The economic case for solving activation:
+- Bundle plan LTV is ~4× Basic LTV, but Basic is 40% of the customer base
+- Paid channels (Search, Social) have positive CAC — activation quality determines if they're profitable
+- The 38.3% non-activated segment is the highest-ROI growth lever available without acquiring new subscribers
 
-### NB02 — Synthetic Data Validation
-- Validates that controlled statistical signals were correctly inserted
-- Activation rate by acquisition channel vs. expected quality weights
-- Churn rate by activation tier (non-activated should be highest)
-- CRM campaign structure and controlled uplift signal
+![Unit Economics by Plan](outputs/figures/01_unit_economics.png)
 
-### NB03 — Activation Cohort Analysis
-- **Activation funnel:** Signed up → First play (48h) → D+3 Activated → D+7 Habit
-- **Retention lift:** Activated vs. Not Activated across D7/D14/D30/D60/D90
-- **H1 validated:** Activated subscribers retain at ≥2× rate at D30
-- Activation rate heatmap by channel × plan
+---
 
-### NB04 — Retention Analysis & Segment Economics
-- Monthly survival curves by activation tier (Kaplan-Meier style)
-- **LTV/CAC by acquisition channel:** Referral and Organic outperform Paid
-- Segment economics matrix: LTV/CAC by channel × activation tier
-- **H2 validated:** High-tier activated LTV ≥3× Not Activated LTV
-- **H3 validated:** Referral/Organic > Paid LTV/CAC
+## NB02 — Synthetic Data Quality Validation
 
-### NB05 — Churn Prediction Model
-- **Features:** D+7 behavioral signals (sessions, content breadth, days active)
-- **Models:** Logistic Regression (baseline) vs. XGBoost (performance)
-- **H4 validated:** XGBoost AUC well above 0.75 threshold
-- Risk segmentation: Low / Medium / High / Critical
-- **Top predictor:** Content breadth in first 7 days > plan or channel
+Before any analysis, we validate that the controlled statistical signals were correctly inserted into the synthetic dataset — ensuring models can recover known patterns.
 
-### NB06 — Growth Intervention Optimization: Uplift Modeling
-- **Method:** T-Learner (two separate XGBoost models for treatment vs. control)
-- **Framework:** Persuadables / Sure Things / Lost Causes / Sleeping Dogs
-- Qini curve showing cumulative retention gain from uplift-sorted targeting
-- **H5 (partial):** Persuadables identified with positive uplift scores
+![Data Validation](outputs/figures/02_data_validation.png)
 
-### NB07 — Incrementality & ROI
-- **A/B test power analysis:** Sample size requirements for MDE of 2–10pp
-- **Difference-in-Differences:** Quasi-causal estimate from CRM data (upper bound)
-- **Geo-holdout design:** Recommended causal validation framework (100 matched DMAs)
-- **ROI comparison:** Blast all non-activated vs. target Persuadables only
-- **H6 validated:** Persuadable targeting improves ROI by ≥30%
+**Key validations:**
+- Activation rate by channel matches expected quality weights (Referral: 75%, Social: 55%)
+- Not Activated tier shows highest churn rate — confirming the 1.6× multiplier inserted in generation
+- CRM converters show +8pp retention vs. non-converters — the controlled uplift signal
+
+---
+
+## NB03 — Activation Cohort Analysis
+
+**Activation funnel:** From signup to D+7 habit formation — where does StreamCo lose subscribers before they even start?
+
+![Activation Funnel](outputs/figures/03_activation_funnel.png)
+
+**Key finding:** 38,300 subscribers (38.3%) never reach the D+3 activation threshold. Of those who do sign up, ~20% never play anything in the first 48 hours. The funnel drop between "Any play" and "D+3 Activated" is the primary intervention point.
+
+---
+
+## NB04 — Retention Analysis & Segment Economics
+
+### Retention curves by activation tier
+
+Twelve-month survival curves showing the compounding impact of activation quality on long-term retention:
+
+![Retention Curves by Tier](outputs/figures/04_retention_curves.png)
+
+**Hypotheses H1 and H2 validated:** Activated subscribers retain at ≥2× the rate of Not Activated at D30. By M12, the gap is structural — the High tier retains at nearly 3× the Not Activated baseline.
+
+### LTV/CAC by acquisition channel
+
+Which channels generate sustainable unit economics — and which are destroying value?
+
+![Channel Economics](outputs/figures/04_channel_economics.png)
+
+**H3 validated:** Referral and Organic generate the highest LTV/CAC ratios. Paid Search has the highest CAC and, when combined with low activation, produces the worst-performing segment in the portfolio.
+
+### Segment economics matrix: LTV/CAC by channel × activation tier
+
+The diagnostic table that every growth team should build first:
+
+![Segment Economics Heatmap](outputs/figures/04_segment_economics.png)
+
+**Key insight:** The worst segments are **Paid Search + Not Activated** and **Social Media + Not Activated** — high CAC combined with zero activation creates negative-economics customers. The implication is direct: **fix activation before scaling paid acquisition**.
+
+---
+
+## NB05 — Churn Prediction Model
+
+**H4 hypothesis:** D+7 behavioral features predict D30 churn with AUC ≥ 0.75.
+
+Two models compared — Logistic Regression (interpretable baseline) vs. XGBoost (performance):
+
+![Model Performance](outputs/figures/05_model_performance.png)
+
+**H4 validated:** XGBoost exceeds the 0.75 AUC threshold. The feature importance chart reveals a critical finding: **content breadth (`n_unique_content_d7`) and consistency (`n_days_active_d7`) are stronger churn predictors than plan type or acquisition channel**. Subscribers who watch only 1 content category or miss multiple days in the first week are identifiable as high-risk on Day 7 — before they churn.
+
+### Risk segmentation
+
+Scoring all 100k subscribers produces four actionable risk buckets:
+
+![Risk Segments](outputs/figures/05_risk_segments.png)
+
+---
+
+## NB06 — Growth Intervention Optimization: Uplift Modeling
+
+Not all high-risk subscribers will respond to a CRM campaign. The Four-Quadrant framework identifies WHO to target:
+
+| Segment | Treatment Effect | Action |
+|---------|-----------------|--------|
+| **Persuadables** | Positive if treated | ✅ TARGET — these create ROI |
+| **Sure Things** | Retained regardless | ⚠️ SKIP — wasted spend |
+| **Lost Causes** | Churn regardless | ⛔ SKIP — no ROI possible |
+| **Sleeping Dogs** | Churn MORE if treated | 🚫 AVOID — counterproductive |
+
+**Method: T-Learner (Two-Model Approach)**
+- Train `mu_1(X)` on treated group: P(retained | X, Treatment=1)
+- Train `mu_0(X)` on control group: P(retained | X, Treatment=0)
+- Uplift score: `τ(X) = mu_1(X) − mu_0(X)`
+
+### Four-quadrant composition of the CRM pool
+
+![Uplift Segments](outputs/figures/06_uplift_segments.png)
+
+### Qini curve — cumulative retention gain from uplift-sorted targeting
+
+The Qini curve shows how much cumulative retention the model recovers vs. random targeting as we move from highest to lowest uplift score:
+
+![Qini Curve](outputs/figures/06_qini_curve.png)
+
+**Key insight:** Targeting only Persuadables (~35% of the pool) recovers the majority of the incremental retention gain at a fraction of the cost of blasting all non-activated subscribers.
+
+---
+
+## NB07 — Incrementality & ROI
+
+### A/B test power analysis
+
+How large does the experiment need to be to detect a meaningful effect?
+
+![Power Analysis](outputs/figures/07_power_analysis.png)
+
+Detecting a +5pp improvement in retention (a realistic MDE) requires ~3,000 subscribers per arm — well within the available CRM pool size.
+
+### Difference-in-Differences: quasi-causal estimate
+
+Comparing retention outcomes between CRM converters (treated) and non-converters (control):
+
+![DiD Estimate](outputs/figures/07_did_estimate.png)
+
+> ⚠️ **Selection bias caveat:** Subscribers who click and re-activate are higher-intent than non-converters. This DiD estimate is an **upper bound** on the true causal effect. For true incrementality, a geo-holdout experiment is required (design spec in the notebook).
+
+### Campaign ROI: blast all vs. target Persuadables
+
+![Campaign ROI](outputs/figures/07_campaign_roi.png)
+
+**H6 validated:** Targeting only Persuadables improves campaign ROI by well above the +30% threshold. The gain comes from two levers: (1) lower total send cost, (2) higher conversion rate among subscribers with positive uplift scores.
 
 ---
 
@@ -135,45 +189,60 @@ subscription-growth-retention-optimization/
 
 ---
 
-## Setup & Execution
+## Key Strategic Findings
+
+1. **Solve activation before scaling paid acquisition.** Paid Search + Not Activated = worst LTV/CAC segment. No paid scaling before activation rate ≥70%.
+
+2. **D+3 is the action window.** The activation intervention must trigger within 72 hours. After D+7, churn prediction accuracy improves but intervention ROI declines.
+
+3. **CRM budget: target Persuadables only.** ~65% of CRM sends go to Sure Things and Lost Causes. Uplift-scored targeting concentrates budget on the ~35% that generates positive return.
+
+4. **Validate causality with geo-holdout before scaling.** The DiD estimate is confounded by selection bias. A 4-week geo-holdout across 100 matched DMAs is required before scaling CRM investment.
+
+5. **Weekly Active Subscribers is the right NSM.** It is the leading indicator that predicts all downstream economic outcomes — better than any lagging metric (MRR, churn rate) in isolation.
+
+---
+
+## Repository Structure
+
+```
+subscription-growth-retention-optimization/
+├── data/
+│   └── synthetic/              # 5 CSV files (run generate_data.py first)
+├── notebooks/
+│   ├── 01_business_understanding.ipynb
+│   ├── 02_data_validation.ipynb
+│   ├── 03_activation_cohort_analysis.ipynb
+│   ├── 04_retention_segment_economics.ipynb
+│   ├── 05_churn_prediction.ipynb
+│   ├── 06_uplift_modeling.ipynb
+│   └── 07_incrementality_roi.ipynb
+├── outputs/figures/            # 14 charts (auto-generated on execution)
+├── scripts/
+│   └── generate_data.py        # Synthetic data generator
+├── docs/
+│   ├── data_dictionary.md
+│   └── methodology.md
+└── requirements.txt
+```
+
+## Setup
 
 ```bash
 pip install -r requirements.txt
-
-# Generate synthetic data
 python scripts/generate_data.py
-
-# Execute notebooks
-jupyter nbconvert --to notebook --execute --inplace notebooks/01_business_understanding.ipynb
-# ... repeat for notebooks 02–07
+jupyter notebook
 ```
 
 ---
 
 ## Synthetic Data Design
 
-Data was generated with controlled statistical relationships to validate the analytical pipeline:
-
 | Signal | Mechanism |
 |--------|-----------|
-| Activation → retention | Non-activated subscribers churn at 1.6× base rate |
-| Acquisition quality | Channel-level activation probability (Referral: 75%, Social: 55%) |
+| Activation → retention | Not Activated subscribers churn at 1.6× base rate |
+| Channel quality | Referral: 75% activation probability · Social: 55% |
 | Plan tier → churn | Bundle: 2.5% / Standard: 6.5% / Basic: 9.5% monthly churn |
-| CRM uplift | Responders have +8pp incremental retention vs. non-responders |
-| Persuadable signal | Medium-potential non-activated respond more to CRM treatment |
+| CRM uplift | Responders: +8pp incremental retention vs. non-responders |
 
 **All data is entirely synthetic.** StreamCo does not exist. No real subscriber data was used.
-
----
-
-## Key Strategic Findings
-
-1. **Solve activation before scaling paid acquisition.** Paid Search + Not Activated = worst LTV/CAC segment in the portfolio. Scaling paid without activation improvements creates value-destroying cohorts.
-
-2. **D+3 is the action window.** The activation intervention must trigger within 72 hours. After D+7, churn prediction accuracy improves but intervention ROI declines significantly.
-
-3. **CRM budget: target Persuadables only.** Blasting all non-activated wastes ~65% of CRM sends on Sure Things (retained regardless) and Lost Causes (no ROI possible). Uplift-scored targeting concentrates budget on the ~35% that generates positive return.
-
-4. **Validate causality with geo-holdout before scaling.** The DiD estimate is confounded by selection bias (high-intent subscribers self-select into email engagement). A 4-week geo-holdout across matched DMAs is required before scaling CRM investment.
-
-5. **Weekly Active Subscribers is the right NSM.** It is the leading indicator that predicts all downstream economic outcomes in this analysis — better than any single lagging metric (MRR, churn rate) in isolation.
